@@ -14,6 +14,7 @@ import { RadarChart } from 'echarts/charts'
 import { LegendComponent, RadarComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import SvgCollapse from './SvgCollapse.vue'
+import PolarIntegralSummary from './PolarIntegralSummary.vue'
 
 // Three.js 只在第一次进入三维视图时下载，首屏仍然只有 ECharts
 const ThreeIntegralScene = defineAsyncComponent(() => import('./ThreeIntegralScene.vue'))
@@ -349,6 +350,8 @@ watch(
         </template>
       </div>
 
+      <PolarIntegralSummary :items="selectedItems" />
+
       <ul v-if="phase !== 'idle'" class="integral-panel" aria-label="已选项目的虚构难吃程度积分">
         <li
           v-for="entry in integralEntries"
@@ -358,7 +361,7 @@ watch(
         >
           <span class="integral-swatch" aria-hidden="true"></span>
           <span class="integral-name">{{ entry.name }}</span>
-          <span class="integral-score">积分 {{ entry.score }}</span>
+          <span class="integral-score">加权 {{ entry.score }}</span>
           <span class="integral-note">{{ entry.note }}</span>
         </li>
       </ul>

@@ -727,3 +727,171 @@ th a:hover {
         transform: none;
     }
 }
+
+/* ---- 极坐标定积分公式区 ---- */
+.polar-integral {
+    min-width: 0;
+    margin-top: 0.9rem;
+    padding: 0.85rem 1rem 0.95rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    background: linear-gradient(180deg, var(--color-surface-muted), var(--color-surface));
+}
+
+.polar-integral-title {
+    margin: 0 0 0.5rem;
+    color: var(--color-primary-deep);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+}
+
+.polar-integral-empty {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.88rem;
+    line-height: 1.7;
+}
+
+.polar-integral-sigma,
+.polar-integral-rule,
+.polar-integral-formula {
+    font-family: 'Cambria Math', 'Latin Modern Math', 'STIX Two Math', 'Times New Roman', serif;
+}
+
+.polar-integral-total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.5rem;
+    padding: 0.4rem 0.65rem;
+    border: 1px solid var(--color-border-strong);
+    border-left: 4px solid var(--color-accent);
+    border-radius: 8px;
+    background-color: var(--color-surface);
+}
+
+.polar-integral-sigma {
+    color: var(--color-heading);
+    font-size: 1.02rem;
+    line-height: 1.7;
+}
+
+.polar-integral-total-value {
+    color: var(--color-accent-strong);
+    font-size: 1.02rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.7;
+}
+
+.polar-integral-count {
+    margin-left: auto;
+    color: var(--color-text-subtle);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 0.8rem;
+    line-height: 1.7;
+}
+
+.polar-integral-rule {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.6rem;
+    margin: 0.55rem 0;
+    color: var(--color-text);
+    font-size: 0.98rem;
+    line-height: 1.8;
+}
+
+.polar-integral-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.polar-integral-item {
+    min-width: 0;
+    margin: 0;
+    padding: 0.55rem 0.7rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--item-color, var(--color-primary));
+    border-radius: 8px;
+    background-color: var(--color-surface);
+    box-shadow: none;
+    transition: none;
+}
+
+.polar-integral-item:hover {
+    transform: none;
+    background-color: var(--color-surface);
+    box-shadow: none;
+}
+
+.polar-integral-head {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.polar-integral-swatch {
+    flex: none;
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background-color: var(--item-color, var(--color-primary));
+}
+
+.polar-integral-name {
+    color: var(--color-heading);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.polar-integral-formula {
+    max-width: 100%;
+    margin: 0.1rem 0 0;
+    padding-bottom: 1px;
+    overflow-x: auto;
+    color: var(--color-text);
+    font-size: 0.95rem;
+    line-height: 1.8;
+    white-space: nowrap;
+}
+
+.polar-integral sup,
+.polar-integral sub {
+    font-size: 0.62em;
+    line-height: 0;
+}
+
+.polar-integral sup {
+    vertical-align: 0.6em;
+}
+
+.polar-integral sub {
+    vertical-align: -0.35em;
+}
+
+@media (max-width: 420px) {
+    .polar-integral {
+        padding: 0.75rem;
+    }
+
+    .polar-integral-count {
+        margin-left: 0;
+    }
+
+    .polar-integral-rule {
+        font-size: 0.9rem;
+    }
+
+    .polar-integral-formula {
+        font-size: 0.85rem;
+    }
+}
