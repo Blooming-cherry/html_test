@@ -433,3 +433,297 @@ th a:hover {
         transform: none;
     }
 }
+
+/* ---- 三维难吃程度积分 ---- */
+.absurdity-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0.25rem 0 0.75rem;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.absurdity-count {
+    font-variant-numeric: tabular-nums;
+}
+
+.integral-reset {
+    appearance: none;
+    font: inherit;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--color-accent);
+    border-radius: 999px;
+    background-color: var(--color-surface);
+    color: var(--color-accent-strong);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.integral-reset:hover {
+    background-color: var(--color-accent-soft);
+    transform: translateY(-1px);
+}
+
+.integral-stage {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+.integral-stage--integrating,
+.integral-stage--collapsing {
+    min-height: clamp(340px, 46vw, 430px);
+}
+
+.integral-scene {
+    position: relative;
+    width: 100%;
+    height: clamp(340px, 46vw, 430px);
+    overflow: hidden;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    background:
+        radial-gradient(circle at 50% 18%, var(--color-surface-muted), transparent 62%),
+        var(--color-surface);
+}
+
+.integral-canvas-host,
+.integral-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.integral-canvas {
+    padding: 0;
+}
+
+.integral-axis-labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.axis-label {
+    position: absolute;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.78);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.axis-label--absurdity {
+    left: 0.6rem;
+    bottom: 0.75rem;
+    color: var(--color-primary-deep);
+}
+
+.axis-label--ritual {
+    left: 0.6rem;
+    top: 0.65rem;
+    color: var(--color-primary);
+}
+
+.axis-label--disgust {
+    right: 0.6rem;
+    bottom: 0.75rem;
+    color: var(--color-accent-strong);
+}
+
+.integral-loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+}
+
+.integral-fallback {
+    height: clamp(340px, 46vw, 430px);
+    display: grid;
+    align-content: center;
+    gap: 0.35rem;
+    padding: 1.25rem;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: 12px;
+    background-color: var(--color-surface-warm);
+    text-align: center;
+}
+
+.integral-fallback-title {
+    margin: 0;
+    color: var(--color-accent-strong);
+    font-weight: 600;
+}
+
+.integral-fallback-copy {
+    margin: 0 auto;
+    max-width: 34rem;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+}
+
+.integral-panel {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.integral-entry {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    margin: 0;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--item-color, var(--color-primary));
+    border-radius: 8px;
+    background-color: var(--color-surface-muted);
+    box-shadow: none;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    transition: none;
+}
+
+.integral-entry:hover {
+    transform: none;
+    background-color: var(--color-surface-muted);
+    box-shadow: none;
+}
+
+.integral-swatch {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
+    background-color: var(--item-color, var(--color-primary));
+}
+
+.integral-name {
+    color: var(--color-heading);
+    font-weight: 600;
+}
+
+.integral-score {
+    justify-self: end;
+    color: var(--color-accent-strong);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.integral-note {
+    grid-column: 1 / -1;
+    color: var(--color-text-muted);
+    font-size: 0.84rem;
+}
+
+/* ---- SVG 收束层 ---- */
+.svg-collapse {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    padding: 0.75rem;
+    overflow: auto;
+    background-color: rgba(251, 250, 247, 0.9);
+    border-radius: 12px;
+    backdrop-filter: blur(2px);
+}
+
+.svg-collapse-card {
+    display: grid;
+    justify-items: center;
+    gap: 0.35rem;
+    max-width: 26rem;
+    text-align: center;
+}
+
+.svg-collapse-icon {
+    display: block;
+    width: min(220px, 52vw);
+    max-width: 100%;
+    height: auto;
+    padding: 0;
+    transform-origin: 50% 55%;
+    animation: svg-spring 1s cubic-bezier(0.22, 0.9, 0.24, 1.2) both;
+}
+
+.svg-collapse-copy {
+    margin: 0;
+    color: var(--color-text);
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+.svg-collapse-copy span {
+    color: var(--color-text-muted);
+}
+
+.svg-collapse-reset {
+    margin-top: 0.25rem;
+}
+
+@keyframes svg-spring {
+    0% {
+        opacity: 0;
+        transform: scale(0.35) rotate(-24deg);
+    }
+
+    55% {
+        opacity: 1;
+        transform: scale(1.14) rotate(7deg);
+    }
+
+    78% {
+        transform: scale(0.96) rotate(-2deg);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+    }
+}
+
+@media (max-width: 420px) {
+    .integral-scene {
+        height: 340px;
+    }
+
+    .axis-label {
+        font-size: 0.72rem;
+    }
+
+    .integral-entry {
+        grid-template-columns: auto 1fr;
+    }
+
+    .integral-score {
+        grid-column: 2;
+        justify-self: start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .integral-reset:hover {
+        transform: none;
+    }
+
+    .svg-collapse-icon {
+        animation: none;
+        opacity: 1;
+        transform: none;
+    }
+}

@@ -1,21 +1,34 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  watch
+} from 'vue'
 import * as echarts from 'echarts/core'
 import { RadarChart } from 'echarts/charts'
 import { LegendComponent, RadarComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
+import SvgCollapse from './SvgCollapse.vue'
+
+// Three.js 只在第一次进入三维视图时下载，首屏仍然只有 ECharts
+const ThreeIntegralScene = defineAsyncComponent(() => import('./ThreeIntegralScene.vue'))
 
 echarts.use([RadarChart, RadarComponent, LegendComponent, TooltipComponent, CanvasRenderer])
 
 const props = defineProps({
-  // 每项：{ name: 材料/步骤名, values: [荒诞指数, 仪式感, 可食用性], note: 荒诞注解 }
+  // 每项：{ name: 材料/步骤名, values: [荒诞指数, 仪式感, 难吃程度], note: 荒诞注解 }
   items: {
     type: Array,
     default: () => []
   }
 })
 
-const DIMENSIONS = ['荒诞指数', '仪式感', '可食用性']
+const DIMENSIONS = ['荒诞指数', '仪式感', '难吃程度']
 const PALETTE_VARS = [
   '--aqua-600',
   '--aqua-400',
@@ -27,23 +40,50 @@ const PALETTE_VARS = [
 
 const chartEl = ref(null)
 const chart = shallowRef(null)
-const selected = ref(-1)
+const selectedIndices = ref([])
+const reducedMotion = ref(false)
+const sceneFailed = ref(false)
+const webglMessage = ref('')
 
 const hasItems = computed(() => props.items.length > 0)
+const selectedCount = computed(() => selectedIndices.value.length)
+const phase = computed(() => {
+  if (selectedCount.value === 0) return 'idle'
+  if (hasItems.value && selectedCount.value >= props.items.length) return 'collapsing'
+  return 'integrating'
+})
 
-const selectedItem = computed(() =>
-  selected.value >= 0 ? props.items[selected.value] : null
+const selectedItems = computed(() =>
+  selectedIndices.value
+    .map((sourceIndex) => {
+      const item = props.items[sourceIndex]
+      return item ? { ...item, sourceIndex } : null
+    })
+    .filter(Boolean)
+)
+
+const integralEntries = computed(() =>
+  selectedItems.value.map((item) => ({
+    ...item,
+    color: `var(${PALETTE_VARS[item.sourceIndex % PALETTE_VARS.length]})`,
+    score: Math.round(
+      (item.values?.[0] ?? 0) * 0.5 +
+        (item.values?.[1] ?? 0) * 0.3 +
+        (item.values?.[2] ?? 0) * 0.2
+    )
+  }))
 )
 
 const caption = computed(() => {
-  if (!hasItems.value) {
-    return '没有食材，也没有结论。'
+  if (!hasItems.value) return '没有食材，也没有结论。'
+  if (phase.value === 'collapsing') {
+    return '六项全部选中：难吃程度积分收束成图标，并完成了一次回弹。点“重新开始”可以再来一遍。'
   }
-  const item = selectedItem.value
-  if (item) {
-    return `当前高亮：${item.name} —— ${item.note}`
+  if (phase.value === 'integrating') {
+    const names = selectedItems.value.map((item) => item.name).join('、')
+    return `已选中 ${selectedCount.value} / ${props.items.length} 项：${names}。继续点选，曲线和积分面积会继续生长。`
   }
-  return '点击任意材料、步骤或图表节点，看看它到底有多不科学。'
+  return '点击任意材料、步骤或图表节点，进入三维难吃程度积分；六项全选后会收束成图标。'
 })
 
 let resizeObserver = null
@@ -59,7 +99,8 @@ function buildOption() {
   const prefersReducedMotion =
     motionQuery?.matches ??
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const hasSelection = selected.value >= 0
+  const hasSelection = selectedIndices.value.length > 0
+  const selectedSet = new Set(selectedIndices.value)
   const narrow = window.innerWidth < 480
 
   return {
@@ -119,7 +160,7 @@ function buildOption() {
           lineStyle: { width: 3 }
         },
         data: props.items.map((item, index) => {
-          const emphasized = !hasSelection || selected.value === index
+          const emphasized = !hasSelection || selectedSet.has(index)
           const color = palette[index % palette.length]
           return {
             name: item.name,
@@ -150,30 +191,59 @@ function applyOption() {
   chart.value.setOption(buildOption(), { notMerge: false })
 }
 
-function selectByIndex(index) {
+function isSelected(index) {
+  return selectedIndices.value.includes(index)
+}
+
+function toggleSelection(index) {
   if (index < 0 || index >= props.items.length) return
-  selected.value = selected.value === index ? -1 : index
+  const next = new Set(selectedIndices.value)
+  if (next.has(index)) {
+    next.delete(index)
+  } else {
+    next.add(index)
+  }
+  selectedIndices.value = Array.from(next).sort((a, b) => a - b)
 }
 
 function handleChartClick(params) {
   if (params?.seriesType !== 'radar') return
   if (typeof params.dataIndex !== 'number') return
-  selectByIndex(params.dataIndex)
+  toggleSelection(params.dataIndex)
+}
+
+function resetSelections() {
+  selectedIndices.value = []
+  sceneFailed.value = false
+  webglMessage.value = ''
+  nextTick(() => {
+    applyOption()
+    chart.value?.resize()
+  })
+}
+
+function handleWebglError(message) {
+  sceneFailed.value = true
+  webglMessage.value = message || '当前环境无法启动 WebGL。'
 }
 
 function handleResize() {
-  chart.value?.resize()
+  if (!chart.value) return
+  if (!chartEl.value || chartEl.value.clientWidth === 0) return
+  chart.value.resize()
 }
 
-function handleMotionChange() {
+function handleMotionChange(event) {
+  reducedMotion.value = event.matches
   applyOption()
 }
 
 onMounted(() => {
-  if (!hasItems.value || !chartEl.value) return
-
   motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  reducedMotion.value = motionQuery.matches
   motionQuery.addEventListener?.('change', handleMotionChange)
+
+  if (!hasItems.value || !chartEl.value) return
 
   chart.value = echarts.init(chartEl.value)
   chart.value.setOption(buildOption())
@@ -195,13 +265,14 @@ onBeforeUnmount(() => {
   chart.value = null
 })
 
-watch(selected, applyOption)
+watch(selectedIndices, applyOption)
 
 watch(
   () => props.items,
   () => {
-    if (selected.value >= props.items.length) {
-      selected.value = -1
+    const valid = selectedIndices.value.filter((index) => index < props.items.length)
+    if (valid.length !== selectedIndices.value.length) {
+      selectedIndices.value = valid
     }
     applyOption()
   },
@@ -213,29 +284,84 @@ watch(
   <section class="absurdity" aria-labelledby="absurdity-title">
     <h2 id="absurdity-title">本菜谱的科学性（未经科学验证）</h2>
     <p class="absurdity-hint">
-      三个荒诞维度 × 一堆来路不明的食材。纯属视觉叙事，不构成任何统计学主张。
+      三个荒诞维度 × 一堆来路不明的食材。先看雷达图，再点任意一项，进入三维难吃程度积分。
     </p>
 
     <template v-if="hasItems">
-      <div class="chart-controls" role="group" aria-label="高亮某一项荒诞食材">
+      <div class="chart-controls" role="group" aria-label="选择要积分的荒诞食材">
         <button
           v-for="(item, index) in items"
           :key="item.name"
           type="button"
           class="chart-chip"
-          :aria-pressed="selected === index"
-          @click="selectByIndex(index)"
+          :aria-pressed="isSelected(index)"
+          @click="toggleSelection(index)"
         >
           {{ item.name }}
         </button>
       </div>
 
-      <div
-        ref="chartEl"
-        class="chart-canvas"
-        role="img"
-        aria-label="雷达图：按荒诞指数、仪式感、可食用性三个维度比较菜谱中的材料与步骤，全部数据均为虚构。"
-      ></div>
+      <div class="absurdity-status">
+        <span class="absurdity-count" aria-live="polite">
+          已选 {{ selectedCount }} / {{ items.length }}
+          <template v-if="phase === 'collapsing'">· 积分收束</template>
+        </span>
+        <button
+          v-if="phase !== 'idle'"
+          type="button"
+          class="integral-reset integral-reset--inline"
+          @click="resetSelections"
+        >
+          重置
+        </button>
+      </div>
+
+      <div class="integral-stage" :class="`integral-stage--${phase}`">
+        <div
+          v-show="phase === 'idle'"
+          ref="chartEl"
+          class="chart-canvas"
+          role="img"
+          aria-label="雷达图：按荒诞指数、仪式感、难吃程度三个维度比较菜谱中的材料与步骤，全部数据均为虚构。"
+        ></div>
+
+        <template v-if="phase !== 'idle'">
+          <ThreeIntegralScene
+            v-if="!sceneFailed"
+            :items="selectedItems"
+            :reduced-motion="reducedMotion"
+            @webgl-error="handleWebglError"
+          />
+
+          <div v-else class="integral-fallback" role="status">
+            <p class="integral-fallback-title">三维场景没有点亮，但积分依然成立。</p>
+            <p class="integral-fallback-copy">
+              {{ webglMessage }} 下面是同一组虚构积分的二维摘要，选择与重置仍然可用。
+            </p>
+          </div>
+
+          <SvgCollapse
+            v-if="phase === 'collapsing'"
+            :active="true"
+            :reduced-motion="reducedMotion"
+            @reset="resetSelections"
+          />
+        </template>
+      </div>
+
+      <ul v-if="phase !== 'idle'" class="integral-panel" aria-label="已选项目的虚构难吃程度积分">
+        <li
+          v-for="entry in integralEntries"
+          :key="entry.name"
+          class="integral-entry"
+          :style="{ '--item-color': entry.color }"
+        >
+          <span class="integral-swatch" aria-hidden="true"></span>
+          <span class="integral-name">{{ entry.name }}</span>
+          <span class="integral-score">积分 {{ entry.score }}</span>
+          <span class="integral-note">{{ entry.note }}</span>
+        </li>
+      </ul>
 
       <p class="chart-caption" aria-live="polite">{{ caption }}</p>
     </template>
